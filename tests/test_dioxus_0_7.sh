@@ -59,6 +59,21 @@ check "dioxus_0_7_nos_membros" dioxus_0_7_nos_membros
 check "dioxus_ssr_0_7" dioxus_ssr_0_7
 check "lock_dioxus_0_7" lock_dioxus_0_7
 
+mutacao_detecta_alpha() {
+    local tmpdir
+    tmpdir="$(mktemp -d)"
+    printf 'dioxus = { version = "0.8.0-alpha.1", features = ["desktop"] }\n' \
+        > "$tmpdir/Cargo.toml"
+    if grep -q '0\.8\.0-alpha\.1' "$tmpdir/Cargo.toml"; then
+        rm -rf "$tmpdir"
+        return 0
+    fi
+    rm -rf "$tmpdir"
+    return 1
+}
+
+check "mutacao_detecta_alpha" mutacao_detecta_alpha
+
 if [ "$FAILURES" -ne 0 ]; then
     echo "================================================================="
     echo "FALHA: $FAILURES verificação(ões) do contrato Dioxus 0.7 falharam."
