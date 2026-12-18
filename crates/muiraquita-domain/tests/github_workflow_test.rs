@@ -19,7 +19,10 @@ fn raiz() -> PathBuf {
         if dir.join(".forgejo/workflows/ci.yml").is_file() {
             return dir;
         }
-        assert!(dir.pop(), "raiz do repo não encontrada subindo de current_dir");
+        assert!(
+            dir.pop(),
+            "raiz do repo não encontrada subindo de current_dir"
+        );
     }
 }
 
