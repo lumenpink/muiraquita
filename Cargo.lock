@@ -3059,7 +3059,7 @@ dependencies = [
 
 [[package]]
 name = "muiraquita-adapters"
-version = "0.1.0"
+version = "0.1.0-dev.25+20261218.2d4f082"
 dependencies = [
  "async-trait",
  "chrono",
@@ -3075,7 +3075,7 @@ dependencies = [
 
 [[package]]
 name = "muiraquita-desktop"
-version = "0.1.0"
+version = "0.1.0-dev.25+20261218.2d4f082"
 dependencies = [
  "dioxus",
  "muiraquita-adapters",
@@ -3085,7 +3085,7 @@ dependencies = [
 
 [[package]]
 name = "muiraquita-domain"
-version = "0.1.0"
+version = "0.1.0-dev.25+20261218.2d4f082"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -3100,7 +3100,7 @@ dependencies = [
 
 [[package]]
 name = "muiraquita-mobile"
-version = "0.1.0"
+version = "0.1.0-dev.25+20261218.2d4f082"
 dependencies = [
  "dioxus",
  "muiraquita-adapters",
@@ -3110,7 +3110,7 @@ dependencies = [
 
 [[package]]
 name = "muiraquita-ui"
-version = "0.1.0"
+version = "0.1.0-dev.25+20261218.2d4f082"
 dependencies = [
  "dioxus",
  "dioxus-ssr",
@@ -3124,7 +3124,7 @@ dependencies = [
 
 [[package]]
 name = "muiraquita-web"
-version = "0.1.0"
+version = "0.1.0-dev.25+20261218.2d4f082"
 dependencies = [
  "dioxus",
  "muiraquita-adapters",
