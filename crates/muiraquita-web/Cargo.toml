@@ -10,7 +10,7 @@ license = "GPL-3.0"
 muiraquita-domain = { path = "../muiraquita-domain" }
 muiraquita-adapters = { path = "../muiraquita-adapters" }
 muiraquita-ui = { path = "../muiraquita-ui" }
-dioxus = { version = "0.8.0-alpha.1", default-features = false, features = ["web", "launch"] }
+dioxus = { version = "0.7", default-features = false, features = ["web", "launch"] }
 
 [lints]
 workspace = true
