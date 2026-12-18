@@ -18,7 +18,7 @@ Muiraquitã acts as a sovereign client for the open social web. It can connect d
 |                    |      Token + Scopes     |   Token Endpoints) |
 |                    |                         +--------------------+
 |     Muiraquitã     |
-|   (Desktop / Web)  |        Microsub         +--------------------+
+| (Desktop/Web/Mobile)|        Microsub         +--------------------+
 |                    | ----------------------> |                    |
 |                    |   (Channels & Timelines |  Microsub Server   |
 |                    |    + Poll Voting)       |   (IIAB Social     |
@@ -123,3 +123,15 @@ Allowed network tags:
 | Config | `$XDG_CONFIG_HOME` | `~/.config/muiraquita/config.json` | Server endpoints, theme, active identity |
 | State | `$XDG_STATE_HOME` | `~/.local/state/muiraquita/sessions.json` | Access tokens, scopes, auth cookies |
 | Cache | `$XDG_CACHE_HOME` | `~/.cache/muiraquita/` | Avatars, media thumbnails, offline feed cache |
+
+---
+
+## 5. UI Framework & Platform Constraints
+
+The user interface is built with **Dioxus 0.7** (stable line) across the `muiraquita-ui`, `muiraquita-desktop`, `muiraquita-web` and `muiraquita-mobile` crates, as decided in [ADR-001](docs/dev/adr-001-framework-de-ui-dioxus.md).
+
+Platform constraints that follow from that decision:
+
+- On Linux, the desktop client is a WebView (`wry`/`tao`) and dynamically links the system GTK/WebKitGTK stack (`glib`, `gdk`, `gtk`, `webkit2gtk`, `soup`, `javascriptcore`), plus framework passengers the application does not call (`muda`, `tray-icon`/`libappindicator`, `global-hotkey`, `rfd`). Building the desktop client — and the mobile client on a desktop host — requires those development libraries, and its CI job requires an image carrying the GUI stack.
+- The desktop binary is **not** a static musl binary. The static-linking goal of the ticket #2 spec is under review (ADR-001, open question Q2); the optimized release profile (LTO fat, strip, `opt-level = "z"`) applies to the whole workspace.
+- Pre-release Dioxus versions are not an accepted premise for this project without a superseding ADR.
