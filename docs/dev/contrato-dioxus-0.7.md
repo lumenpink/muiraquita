@@ -19,6 +19,14 @@ A auditoria de 2026-12-18 reconstruiu pelo `Cargo.lock` que a feature `desktop` 
 5. Se o membro desktop continuar exigindo bibliotecas de sistema GTK/WebKitGTK ausentes, esse fato deve ser provado e registrado; não se deve disfarçar a ausência com uma troca de imagem neste ticket.
 6. O fechamento deve comparar a árvore do desktop no alpha e no 0.7, nomeando o destino de `tao`, `wry`, `muda`, `tray-icon`, `global-hotkey`, `rfd`, `libappindicator` e `libdbus`, e deve declarar o efeito dessa comparação sobre o bloqueio do PR #5.
 
+## Validação registrada (2026-12-18)
+
+- Contrato `tests/test_dioxus_0_7.sh`: 5/5 verificações verdes, incluindo a seção de mutação.
+- `cargo fmt --all -- --check`: limpo.
+- Clippy com `-D warnings` e testes: verdes em `muiraquita-domain`, `muiraquita-adapters` e `muiraquita-ui` (20 testes).
+- `cargo check -p muiraquita-web`: verde.
+- `muiraquita-desktop` e `muiraquita-mobile` (no host) não compilam nesta VM por ausência da biblioteca de sistema `gdk-3.0` (`gdk-sys`), exigida pela pilha `tao`/`wry` que a feature desktop do Dioxus 0.7 **mantém**. O `cccp hygiene` de workspace falha somente nesse ponto ambiental. O desktop permanece pendente de imagem de CI com a pilha GUI — o downgrade, sozinho, não o destrava (ver laudo do ticket #6 e atualização do ticket #4).
+
 ## Não objetivos
 
 - Aposentar o cliente desktop.
