@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Dioxus rebaixado de `0.8.0-alpha.1` para a linha estável `0.7` (resolvido em `0.7.10`) em todo o workspace — `muiraquita-ui`, `muiraquita-desktop`, `muiraquita-web` e `muiraquita-mobile`, incluindo `dioxus-ssr` (ref #6).
+
 ### Fixed
 - Configuração de `[profile.release]` com LTO e strip, e linking estático `+crt-static` para musl libc (closes #2).
 
