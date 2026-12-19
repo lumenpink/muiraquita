@@ -781,7 +781,7 @@ pub fn App() -> Element {
                                 p { strong { "Padrão: " } "GOST v1.1.0 (Perfil lumen)" }
                                 p { strong { "XDG Config: " } "~/.config/muiraquita/config.json" }
                                 p { strong { "XDG State: " } "~/.local/state/muiraquita/session.json" }
-                                p { strong { "Framework UI: " } "Dioxus 0.8 (Signals nativos)" }
+                                p { strong { "Framework UI: " } "Dioxus 0.7 (Signals nativos)" }
                                 p { strong { "Client ID: " } "https://muiraquita.2lp.in/" }
                             }
                         },
