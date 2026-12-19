@@ -2,7 +2,7 @@
 
 - **Ticket:** #6
 - **Decisão de origem:** Lumen, 2026-12-18
-- **Natureza:** contrato permanente de engenharia para o downgrade do framework de UI. A decisão arquitetural e suas alternativas pertencem ao ADR criado pelo ticket #7; este documento registra o comportamento exigido da mudança de dependência.
+- **Natureza:** contrato permanente de engenharia para o downgrade do framework de UI. A decisão arquitetural e suas alternativas pertencem ao [ADR-001](adr-001-framework-de-ui-dioxus.md), criado pelo ticket #7; este documento registra o comportamento exigido da mudança de dependência.
 
 ## Estado anterior
 

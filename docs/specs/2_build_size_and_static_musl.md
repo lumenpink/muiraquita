@@ -15,3 +15,12 @@ A ausência de configurações explícitas em `[profile.release]` resulta em bin
    - `strip = true`.
 2. `.cargo/config.toml`:
    - Configurar `rustflags = ["-C", "target-feature=+crt-static"]` para os targets `x86_64-unknown-linux-musl` e `aarch64-unknown-linux-musl`.
+
+## 3. Nota de Revisão — 2026-12-18 (ticket #7)
+
+A auditoria de 2026-12-18 e o [ADR-001](../dev/adr-001-framework-de-ui-dioxus.md) separaram o que esta spec mistura:
+
+- O **perfil de release otimizado** da seção 2 (LTO fat, `codegen-units = 1`, `panic = "abort"`, `strip`) segue válido para todo o workspace.
+- A **meta de linking estático musl** (`+crt-static`) é incompatível com o cliente desktop, que é um WebView (Dioxus desktop) ligado dinamicamente às bibliotecas de sistema GTK/WebKitGTK. O desenho pós-Dioxus 0.7 sustenta a meta, no máximo, para membros sem WebView.
+
+O destino da meta — restringi-la aos membros sem WebView ou abandoná-la — é a **questão aberta Q2 do ADR-001** e depende de decisão expressa da Lumen. Até lá, esta spec não deve ser lida como promessa de binário estático do cliente desktop, e o teste `tests/test_build_size_and_static_musl.sh` continua cobrindo apenas o perfil de release e a configuração musl declarada, não a entrega de um desktop estático.
