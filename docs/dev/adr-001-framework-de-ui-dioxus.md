@@ -75,3 +75,20 @@ Este ADR registra a incompatibilidade e o fato de que a meta, como está escrita
 - README e SPEC passam a declarar Dioxus 0.7 e a apontar para este ADR; a premissa sem registro deixa de existir.
 - O ticket #6 (downgrade) e este ADR são a base factual para decidir Q1: o downgrade **não** destrava o PR #5, porque a pilha WebView segue inteira no 0.7 — só o `dbus` saiu.
 - Qualquer proposta futura de subir o Dioxus para um pré-lançamento, trocar de renderer ou aposentar um cliente começa por atualizar este ADR.
+
+## Adendo — 2026-12-19: Q1 decidida e executada
+
+Em 2026-12-18, às 23:26, a Lumen decidiu a **Q1**: vale a **alternativa 5** — o cliente desktop continua existindo como WebView, a fábrica **paga a `gost-ci-gui` completa** e o job de checks do Muiraquitã roda nela. As alternativas 2 (aposentar o desktop) e 4 (excluir o desktop do build padrão da CI) ficam como registro histórico de caminhos não tomados; este adendo não reescreve as seções originais deste ADR, que retratam o estado do conhecimento na data da decisão do framework.
+
+Execução da decisão, com as provas:
+
+- **gost-ci#70** (PR gost-ci#71, merge `4bded87` pela forja): a `gost-ci-gui` ganhou `libayatana-appindicator3-dev` (pro `libappindicator-sys`, presente nas duas árvores) e `libdbus-1-dev` (só pra árvore alpha transitória, ver abaixo). Republicação provada: run 3745 da forja `success` e digest de `ghcr.io/lumenpink/gost-ci-gui:latest` trocado pra `sha256:c17c1316…`, com pull anônimo conferido.
+- **PR #5** (ticket #4, CI externa): o job de checks — canônico e espelho do GitHub — trocou `gost-ci-rust` por `gost-ci-gui` (commit `df30ae6`, com o teste de contrato e o documento permanente atualizados juntos). Run 3746 `success` no head exato, merge pela forja (`2d0c00f6`), espelho em paridade (main idêntica na Gambi e no GitHub) e GitHub Actions verde pelo push do espelho (run 50439722695, `completed/success`).
+- **PR #8** (ticket #6, downgrade): atualizado sobre a main nova (merge `2fddf41`), run 3756 `success` no head exato e merge pela forja (`eb891369`). A main passa a ser, ao mesmo tempo, Dioxus 0.7.10 e checks na imagem gui — o bloqueio do ticket #4 está encerrado nas duas frentes.
+- **Este PR #9** pousa este ADR na main já com o presente adendo.
+
+Consequências e pendências que sobrevivem à Q1:
+
+- Com a main no Dioxus 0.7, o `libdbus-1-dev` da `gost-ci-gui` ficou **sem consumidor vivo** (o `tao 0.34.8` não puxa `libdbus-sys`): ele só existia pra árvore alpha compilar durante a transição. A remoção dele da imagem é a limpeza futura registrada no gost-ci#70.
+- **Q2** (destino da meta musl da spec #2) e **Q3** (cliente mobile) seguem abertas, sem alteração.
+- O custo permanente assumido é o da seção “Custo transitivo explícito”: sustentar a imagem GUI com a pilha GTK/WebKitGTK enquanto houver cliente desktop WebView.
