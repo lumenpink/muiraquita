@@ -99,7 +99,7 @@ cargo run --bin muiraquita-mobile
 cargo build --release
 ```
 
-> **Nota:** o cliente desktop é um WebView ligado dinamicamente às bibliotecas de sistema GTK/WebKitGTK — ele **não** é um binário estático musl. A meta de linking estático da spec do ticket #2 está em revisão (questão aberta Q2 do [ADR-001](docs/dev/adr-001-framework-de-ui-dioxus.md)) e nenhum documento deve prometê-la para o desktop até a decisão ser tomada.
+> **Nota:** o cliente desktop é um WebView ligado dinamicamente às bibliotecas de sistema GTK/WebKitGTK — ele **não** é um binário estático musl. Pela decisão Q2 do [ADR-001](docs/dev/adr-001-framework-de-ui-dioxus.md) (2026-12-19), a meta de linking estático da spec do ticket #2 vale **só pros membros sem WebView** (`muiraquita-domain`, `muiraquita-adapters` e futuros binários de servidor/CLI); o desktop está fora dela por desenho.
 
 ---
 

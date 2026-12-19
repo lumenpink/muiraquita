@@ -92,3 +92,13 @@ Consequências e pendências que sobrevivem à Q1:
 - Com a main no Dioxus 0.7, o `libdbus-1-dev` da `gost-ci-gui` ficou **sem consumidor vivo** (o `tao 0.34.8` não puxa `libdbus-sys`): ele só existia pra árvore alpha compilar durante a transição. A remoção dele da imagem é a limpeza futura registrada no gost-ci#70.
 - **Q2** (destino da meta musl da spec #2) e **Q3** (cliente mobile) seguem abertas, sem alteração.
 - O custo permanente assumido é o da seção “Custo transitivo explícito”: sustentar a imagem GUI com a pilha GTK/WebKitGTK enquanto houver cliente desktop WebView.
+
+## Adendo — 2026-12-19: Q2 e Q3 decididas
+
+Em 2026-12-19, a Lumen decidiu as duas questões que restavam abertas neste ADR (registro no ticket #10). Este adendo não reescreve as seções originais, que retratam o estado do conhecimento em 2026-12-18, nem o adendo da Q1.
+
+**Q2 — destino da meta musl da spec #2: decidida.** A meta de binário estático musl vale **só pros membros sem WebView** — `muiraquita-domain`, `muiraquita-adapters` e futuros binários de servidor/CLI. O cliente desktop, que é um WebView ligado dinamicamente às bibliotecas de sistema GTK/WebKitGTK, está **fora da meta por desenho**: não é dívida a pagar nem promessa adiada, é exclusão deliberada de escopo. O perfil de release otimizado (`opt-level = "z"`, LTO fat, `codegen-units = 1`, `panic = "abort"`, `strip`) segue válido pro workspace inteiro, desktop incluído. A spec do ticket #2 foi atualizada pra esse escopo no ticket #10.
+
+**Q3 — destino do cliente mobile: decidida.** O `muiraquita-mobile` é **cliente de verdade** no plano do Muiraquitã: fica, **com o mesmo cuidado do web**. Não é casca experimental nem membro secundário. A explicitação de desenho que a redação original da Q3 pedia (alvos Android/iOS reais × compilação em host desktop, que cai na mesma pilha GUI) passa a ser trabalho de engenharia desse cliente quando ele for exercitado — não é mais uma questão de existência.
+
+Com este adendo, **não restam questões abertas neste ADR**. Decisões futuras sobre framework, renderer ou clientes começam por um novo adendo ou por um ADR que substitua este.

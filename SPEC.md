@@ -133,5 +133,5 @@ The user interface is built with **Dioxus 0.7** (stable line) across the `muiraq
 Platform constraints that follow from that decision:
 
 - On Linux, the desktop client is a WebView (`wry`/`tao`) and dynamically links the system GTK/WebKitGTK stack (`glib`, `gdk`, `gtk`, `webkit2gtk`, `soup`, `javascriptcore`), plus framework passengers the application does not call (`muda`, `tray-icon`/`libappindicator`, `global-hotkey`, `rfd`). Building the desktop client — and the mobile client on a desktop host — requires those development libraries, and its CI job requires an image carrying the GUI stack.
-- The desktop binary is **not** a static musl binary. The static-linking goal of the ticket #2 spec is under review (ADR-001, open question Q2); the optimized release profile (LTO fat, strip, `opt-level = "z"`) applies to the whole workspace.
+- The desktop binary is **not** a static musl binary. Under ADR-001 decision Q2 (2026-12-19), the static-linking goal of the ticket #2 spec applies **only to the members without a WebView** (`muiraquita-domain`, `muiraquita-adapters`, and future server/CLI binaries); the desktop is out of that goal by design. The optimized release profile (LTO fat, strip, `opt-level = "z"`) applies to the whole workspace.
 - Pre-release Dioxus versions are not an accepted premise for this project without a superseding ADR.
