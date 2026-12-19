@@ -41,8 +41,8 @@ fn espelho() -> String {
 fn espelho_usa_imagem_hermetica_do_ghcr() {
     let espelho = espelho();
     assert!(
-        espelho.contains("ghcr.io/lumenpink/gost-ci-rust:latest"),
-        "espelho deve usar a imagem gost-ci-rust do GHCR"
+        espelho.contains("ghcr.io/lumenpink/gost-ci-gui:latest"),
+        "espelho deve usar a imagem gost-ci-gui do GHCR"
     );
     assert!(
         !espelho.contains("gambi.2lp.in/lumen/gost-ci"),
@@ -53,7 +53,7 @@ fn espelho_usa_imagem_hermetica_do_ghcr() {
 #[test]
 fn canonico_usa_imagens_hermeticas_do_ghcr() {
     let canonico = canonico();
-    for imagem in ["gost-ci-rust", "gost-ci-deploy"] {
+    for imagem in ["gost-ci-gui", "gost-ci-deploy"] {
         assert!(
             canonico.contains(&format!("ghcr.io/lumenpink/{imagem}:latest")),
             "workflow canônico deve ler a imagem {imagem} do GHCR"

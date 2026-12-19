@@ -20,14 +20,14 @@ Issues e PRs vivem na Gambi; merge é ato exclusivo da forja.
   jobs:
   - `test` — checks: `cargo fmt -- --check`,
     `cargo clippy --workspace -- -D warnings` e
-    `cargo test --workspace`, no contêiner `gost-ci-rust`.
+    `cargo test --workspace`, no contêiner `gost-ci-gui`.
   - `deploy-site` — CD exclusivo de casa: deploy do site e do
     cliente web pro Cloudflare Workers, com segredos da fábrica,
     só em push pra main ou tag `v*`.
 - `.github/workflows/ci.yml` — espelho de checks pro GitHub Actions.
   Contém **somente** os passos de verificação do job `test` do
   canônico, na mesma ordem e com os mesmos comandos, rodando no
-  contêiner `ghcr.io/lumenpink/gost-ci-rust:latest` (a mesma imagem
+  contêiner `ghcr.io/lumenpink/gost-ci-gui:latest` (a mesma imagem
   hermética, publicada no GHCR pela família gost-ci), sem segredos
   e sem nenhum passo de publicação. O job tem a guarda
   `if: github.server_url == 'https://github.com'`: se a Forgejo ler
@@ -38,9 +38,17 @@ Issues e PRs vivem na Gambi; merge é ato exclusivo da forja.
   diretório por *dubious ownership* nos passos que usam git).
 
 A imagem dos dois jobs do workflow canônico também passa a ser lida
-do GHCR (`ghcr.io/lumenpink/gost-ci-rust:latest` e
+do GHCR (`ghcr.io/lumenpink/gost-ci-gui:latest` e
 `ghcr.io/lumenpink/gost-ci-deploy:latest`, mesma tag `latest`): o
 host muda, a imagem é a mesma, e o publish continua em casa.
+
+Atualização (decisão Q1 da Lumen, 2026-12-18): o job `test` roda na
+`gost-ci-gui`, não na `gost-ci-rust`. O workspace inclui o crate
+desktop (Dioxus), cuja pilha de bibliotecas de sistema
+GTK/WebKitGTK só a imagem gui carrega — a rust morre no `gdk-sys`
+ao compilar o desktop. A gui foi completada pra isso no
+gost-ci#70 (`libayatana-appindicator3-dev` e `libdbus-1-dev`).
+Ver o ADR-001 (`docs/dev/adr-001-framework-de-ui-dioxus.md`).
 
 O Actions do espelho precisa estar habilitado no GitHub (repo
 criado por push mirror nasce com Actions desabilitado; habilitado

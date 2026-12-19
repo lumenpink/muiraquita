@@ -14,7 +14,7 @@ jobs:
     name: "Rust Test, Lint & E2E (GOST-CI)"
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/lumenpink/gost-ci-rust:latest
+      image: ghcr.io/lumenpink/gost-ci-gui:latest
     steps:
       - name: "Checkout repository"
         uses: https://github.com/actions/checkout@v4
