@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use muiraquita_domain::bridge::{
-    compose_article, compose_note, compose_reply, set_iiab_extension,
-};
+use muiraquita_domain::bridge::{compose_article, compose_note, compose_reply, set_iiab_extension};
 use muiraquita_domain::iiab::{IiabExtension, Poll, PollOption};
 use muiraquita_domain::{EntryType, UniversalEntry};
 

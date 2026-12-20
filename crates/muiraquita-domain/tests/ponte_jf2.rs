@@ -159,7 +159,10 @@ fn tipos_sao_derivados_das_propriedades() {
     let entry = entry_from_jf2(foto);
     assert_eq!(entry.entry_type, EntryType::Photo);
     assert_eq!(entry.attachments.len(), 1);
-    assert_eq!(entry.attachments[0].url, "https://exemplo.org/media/gato.png");
+    assert_eq!(
+        entry.attachments[0].url,
+        "https://exemplo.org/media/gato.png"
+    );
     assert_eq!(entry.attachments[0].mime_type, "image/png");
 }
 
@@ -195,10 +198,7 @@ fn enquete_sobrevive_na_extensao() {
     let mut ext = iiab_extension(&entry);
     ext.poll.as_mut().unwrap().options[0].votes += 1;
     set_iiab_extension(&mut entry, ext);
-    assert_eq!(
-        iiab_extension(&entry).poll.unwrap().options[0].votes,
-        4
-    );
+    assert_eq!(iiab_extension(&entry).poll.unwrap().options[0].votes, 4);
 }
 
 #[test]
@@ -213,12 +213,12 @@ fn ida_e_volta_pela_ponte_preserva_o_essencial() {
         volta.content.as_ref().unwrap().as_text(),
         "O desfecho do artigo sobre Rust 2024."
     );
-    assert_eq!(volta.category, vec!["rust".to_string(), "dioxus".to_string()]);
-    // Na volta ao fio, o CW retorna ao `_indieinabox` e a rede segue lá.
     assert_eq!(
-        volta.content_warning(),
-        Some("Spoilers sobre Rust 2024")
+        volta.category,
+        vec!["rust".to_string(), "dioxus".to_string()]
     );
+    // Na volta ao fio, o CW retorna ao `_indieinabox` e a rede segue lá.
+    assert_eq!(volta.content_warning(), Some("Spoilers sobre Rust 2024"));
     assert_eq!(volta.iiab().network, Some(NetworkOrigin::Activitypub));
 }
 

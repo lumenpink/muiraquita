@@ -140,8 +140,7 @@ impl FakeSocialStore {
         // As sementes nascem na forma do fio (JF2), como um servidor
         // Microsub entregaria, e entram no store já traduzidas para o
         // modelo interno, pela ponte (spec 03).
-        let entries: Vec<UniversalEntry> =
-            entries_jf2.into_iter().map(entry_from_jf2).collect();
+        let entries: Vec<UniversalEntry> = entries_jf2.into_iter().map(entry_from_jf2).collect();
 
         let default_config = AppConfig {
             default_me: Some("https://lumen.pink/".to_string()),

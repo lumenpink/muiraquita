@@ -173,9 +173,8 @@ async fn test_full_indieweb_iiab_e2e_lifecycle() {
     // A composição nasce no modelo interno (spec 03): título e CW são
     // campos da entrada; a enquete vai na extensão; o destino de
     // syndication é parâmetro do pedido (D2).
-    let mut entry = compose_note(
-        "Olá do teste E2E do Muiraquitã! Web descentralizada viva e operante.",
-    );
+    let mut entry =
+        compose_note("Olá do teste E2E do Muiraquitã! Web descentralizada viva e operante.");
     entry.title = Some("Nota E2E do Muiraquitã".to_string());
     entry.content_warning = Some("Alerta: Conteúdo de Teste E2E".to_string());
     entry.tags = vec![

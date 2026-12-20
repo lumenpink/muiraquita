@@ -171,8 +171,7 @@ pub fn entry_to_jf2(entry: &UniversalEntry) -> Jf2Entry {
     if entry.content_warning.is_some() {
         ext.content_warning = entry.content_warning.clone();
     }
-    let has_ext =
-        entry.extensions.contains_key(EXTENSION_KEY) || entry.content_warning.is_some();
+    let has_ext = entry.extensions.contains_key(EXTENSION_KEY) || entry.content_warning.is_some();
     Jf2Entry {
         entry_type: "entry".to_string(),
         uid: (!entry.id.is_empty()).then(|| entry.id.clone()),
