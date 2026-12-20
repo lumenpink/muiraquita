@@ -1,5 +1,6 @@
 use crate::jf2::Jf2Entry;
 use serde::{Deserialize, Serialize};
+use teko::UniversalEntry;
 
 /// Canal Microsub (ex: "notifications", "timeline", "read-later")
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,11 +28,21 @@ pub struct Paging {
     pub before: Option<String>,
 }
 
-/// Resposta padrão de consulta de timeline do Microsub
+/// Resposta padrão de consulta de timeline do Microsub — o tipo do
+/// FIO: os itens viajam em JF2 e o adapter os traduz pela ponte antes
+/// de entregar (spec 03).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimelineResponse {
     pub items: Vec<Jf2Entry>,
     #[serde(default)]
+    pub paging: Option<Paging>,
+}
+
+/// Página de timeline já no modelo interno: é o que a porta Microsub
+/// entrega a quem consome. JF2 fica no adapter (D1, spec 03).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimelinePage {
+    pub items: Vec<UniversalEntry>,
     pub paging: Option<Paging>,
 }
 

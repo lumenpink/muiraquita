@@ -1,14 +1,15 @@
 use async_trait::async_trait;
+use muiraquita_domain::bridge::{entry_from_jf2, iiab_extension, set_iiab_extension};
 use muiraquita_domain::iiab::{Capability, IiabExtension, NetworkOrigin, Poll, PollOption};
 use muiraquita_domain::indieauth::{AuthSession, IndieAuthEndpoints, PkcePair};
 use muiraquita_domain::jf2::{AuthorCard, EntryContent, Jf2Entry};
-use muiraquita_domain::micropub::MicropubDraft;
 use muiraquita_domain::microsub::{
-    Channel, ChannelsResponse, InteractionType, MicrosubRequest, Paging, TimelineResponse,
+    Channel, ChannelsResponse, InteractionType, MicrosubRequest, Paging, TimelinePage,
 };
 use muiraquita_domain::ports::{
     AppConfig, AuthPort, DomainError, MicropubPort, MicrosubPort, StoragePort,
 };
+use muiraquita_domain::{Author, UniversalEntry};
 use std::sync::{Arc, Mutex};
 use url::Url;
 
@@ -16,7 +17,7 @@ use url::Url;
 #[derive(Clone, Default)]
 pub struct FakeSocialStore {
     pub channels: Arc<Mutex<Vec<Channel>>>,
-    pub entries: Arc<Mutex<Vec<Jf2Entry>>>,
+    pub entries: Arc<Mutex<Vec<UniversalEntry>>>,
     pub session: Arc<Mutex<Option<AuthSession>>>,
     pub config: Arc<Mutex<AppConfig>>,
 }
@@ -31,7 +32,7 @@ impl FakeSocialStore {
             Channel::new("twtxt", "Twtxt Microblog"),
         ];
 
-        let entries = vec![
+        let entries_jf2: Vec<Jf2Entry> = vec![
             // 1. Post com Enquete nativa (IIAB Poll)
             Jf2Entry {
                 entry_type: "entry".to_string(),
@@ -136,6 +137,12 @@ impl FakeSocialStore {
             },
         ];
 
+        // As sementes nascem na forma do fio (JF2), como um servidor
+        // Microsub entregaria, e entram no store já traduzidas para o
+        // modelo interno, pela ponte (spec 03).
+        let entries: Vec<UniversalEntry> =
+            entries_jf2.into_iter().map(entry_from_jf2).collect();
+
         let default_config = AppConfig {
             default_me: Some("https://lumen.pink/".to_string()),
             client_id: "https://muiraquita.2lp.in/".to_string(),
@@ -208,9 +215,9 @@ impl MicrosubPort for FakeSocialStore {
         _endpoint: &Url,
         _token: &str,
         _req: &MicrosubRequest,
-    ) -> Result<TimelineResponse, DomainError> {
+    ) -> Result<TimelinePage, DomainError> {
         let items = self.entries.lock().unwrap().clone();
-        Ok(TimelineResponse {
+        Ok(TimelinePage {
             items,
             paging: Some(Paging {
                 after: Some("fake-cursor-after".to_string()),
@@ -233,12 +240,14 @@ impl MicrosubPort for FakeSocialStore {
         } = req
         {
             let mut lock = self.entries.lock().unwrap();
-            if let Some(entry) = lock.iter_mut().find(|e| e.url.as_deref() == Some(url))
-                && let Some(ref mut ext) = entry.indieinabox
-                && let Some(ref mut poll) = ext.poll
-                && let Some(opt) = poll.options.get_mut(*opt_idx)
-            {
-                opt.votes += 1;
+            if let Some(entry) = lock.iter_mut().find(|e| e.canonical_url == *url) {
+                let mut ext = iiab_extension(entry);
+                if let Some(poll) = ext.poll.as_mut()
+                    && let Some(opt) = poll.options.get_mut(*opt_idx)
+                {
+                    opt.votes += 1;
+                }
+                set_iiab_extension(entry, ext);
             }
         }
         Ok(())
@@ -251,43 +260,33 @@ impl MicropubPort for FakeSocialStore {
         &self,
         _endpoint: &Url,
         _token: &str,
-        draft: &MicropubDraft,
+        entry: &UniversalEntry,
+        _syndicate_to: &[String],
     ) -> Result<Option<String>, DomainError> {
-        let new_url = format!(
-            "https://lumen.pink/notes/{}",
-            chrono::Utc::now().timestamp()
-        );
-        let new_entry = Jf2Entry {
-            entry_type: "entry".to_string(),
-            uid: Some(new_url.clone()),
-            url: Some(new_url.clone()),
-            published: Some(chrono::Utc::now().to_rfc3339()),
-            name: draft.name.clone(),
-            summary: None,
-            author: Some(AuthorCard {
-                card_type: "card".to_string(),
-                name: Some("Lumen Pink".to_string()),
-                url: Some("https://lumen.pink".to_string()),
-                photo: None,
-            }),
-            content: Some(EntryContent::Plain(draft.content.clone())),
-            category: draft.categories.clone(),
-            in_reply_to: draft.in_reply_to.clone().into_iter().collect(),
-            like_of: draft.like_of.clone().into_iter().collect(),
-            repost_of: draft.repost_of.clone().into_iter().collect(),
-            photo: draft.photos.clone(),
-            indieinabox: Some(IiabExtension {
-                network: Some(NetworkOrigin::MicropubLocal),
-                origin_server: Some("lumen.pink".to_string()),
-                capabilities: vec![Capability::Like, Capability::Reply],
-                content_warning: draft.content_warning.clone(),
-                poll: draft.poll.clone(),
-                reels: None,
-            }),
-        };
+        let timestamp = chrono::Utc::now().timestamp();
+        let new_url = format!("https://lumen.pink/notes/{timestamp}");
+
+        // O fake faz o papel do servidor: atribui id, URL, data e
+        // autor, e marca a origem local na extensão. CW e enquete já
+        // vêm na entrada composta (CW no modelo, enquete na extensão).
+        let mut stored = entry.clone();
+        stored.id = new_url.clone();
+        stored.canonical_url = new_url.clone();
+        stored.slug = timestamp.to_string();
+        stored.published_at = chrono::Utc::now().to_rfc3339();
+        stored.author = Some(Author {
+            name: Some("Lumen Pink".to_string()),
+            url: Some("https://lumen.pink".to_string()),
+            photo: None,
+        });
+        let mut ext = iiab_extension(&stored);
+        ext.network = Some(NetworkOrigin::MicropubLocal);
+        ext.origin_server = Some("lumen.pink".to_string());
+        ext.capabilities = vec![Capability::Like, Capability::Reply];
+        set_iiab_extension(&mut stored, ext);
 
         let mut lock = self.entries.lock().unwrap();
-        lock.insert(0, new_entry);
+        lock.insert(0, stored);
 
         Ok(Some(new_url))
     }
@@ -322,6 +321,7 @@ impl StoragePort for FakeSocialStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use muiraquita_domain::bridge::{compose_note, display_title};
 
     #[tokio::test]
     async fn test_fake_timeline_and_poll_vote() {
@@ -343,13 +343,13 @@ mod tests {
         assert_eq!(timeline.items.len(), 3);
 
         let poll_entry = &timeline.items[0];
-        let poll = poll_entry.iiab().poll.unwrap();
+        let poll = iiab_extension(poll_entry).poll.unwrap();
         let votes_before = poll.options[0].votes;
 
         // 3. Vote on option 0
         let vote_req = MicrosubRequest::Interact {
             interaction_type: InteractionType::PollVote,
-            url: poll_entry.url.clone().unwrap(),
+            url: poll_entry.canonical_url.clone(),
             content: None,
             poll_option: Some(0),
         };
@@ -360,7 +360,7 @@ mod tests {
 
         // 4. Verify vote count incremented in-memory
         let timeline_after = store.get_timeline(&dummy_url, "token", &req).await.unwrap();
-        let poll_after = timeline_after.items[0].iiab().poll.unwrap();
+        let poll_after = iiab_extension(&timeline_after.items[0]).poll.unwrap();
         assert_eq!(poll_after.options[0].votes, votes_before + 1);
     }
 
@@ -369,9 +369,9 @@ mod tests {
         let store = FakeSocialStore::seeded();
         let dummy_url = Url::parse("https://lumen.pink/micropub").unwrap();
 
-        let draft = MicropubDraft::new_note("Testando nova nota com #muiraquita!");
+        let entry = compose_note("Testando nova nota com #muiraquita!");
         let created_url = store
-            .create_post(&dummy_url, "token", &draft)
+            .create_post(&dummy_url, "token", &entry, &[])
             .await
             .unwrap();
         assert!(created_url.is_some());
@@ -385,7 +385,7 @@ mod tests {
         let timeline = store.get_timeline(&dummy_url, "token", &req).await.unwrap();
         assert_eq!(timeline.items.len(), 4);
         assert_eq!(
-            timeline.items[0].display_title(),
+            display_title(&timeline.items[0]),
             "Testando nova nota com #muiraquita!"
         );
     }

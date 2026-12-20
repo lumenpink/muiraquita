@@ -1,7 +1,7 @@
 use crate::indieauth::{AuthSession, IndieAuthEndpoints, PkcePair};
-use crate::micropub::MicropubDraft;
-use crate::microsub::{ChannelsResponse, MicrosubRequest, TimelineResponse};
+use crate::microsub::{ChannelsResponse, MicrosubRequest, TimelinePage};
 use serde::{Deserialize, Serialize};
+use teko::UniversalEntry;
 use thiserror::Error;
 use url::Url;
 
@@ -47,13 +47,14 @@ pub trait MicrosubPort: Send + Sync {
         token: &str,
     ) -> Result<ChannelsResponse, DomainError>;
 
-    /// Consulta a timeline de um canal
+    /// Consulta a timeline de um canal — já traduzida para o modelo
+    /// interno (`TimelinePage`); o JF2 do fio fica no adapter.
     async fn get_timeline(
         &self,
         endpoint: &Url,
         token: &str,
         req: &MicrosubRequest,
-    ) -> Result<TimelineResponse, DomainError>;
+    ) -> Result<TimelinePage, DomainError>;
 
     /// Envia uma ação (like, repost, reply, poll_vote)
     async fn send_action(
@@ -67,12 +68,15 @@ pub trait MicrosubPort: Send + Sync {
 /// Port para publicação Micropub
 #[async_trait::async_trait]
 pub trait MicropubPort: Send + Sync {
-    /// Cria uma nova entrada via Micropub
+    /// Publica uma entrada do modelo interno via Micropub.
+    /// `syndicate_to` é intenção do ato de publicar (D2): parâmetro
+    /// do pedido, nunca campo da entrada.
     async fn create_post(
         &self,
         endpoint: &Url,
         token: &str,
-        draft: &MicropubDraft,
+        entry: &UniversalEntry,
+        syndicate_to: &[String],
     ) -> Result<Option<String>, DomainError>;
 }
 

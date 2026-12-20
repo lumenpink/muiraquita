@@ -1,10 +1,13 @@
 use dioxus::prelude::*;
-use muiraquita_domain::iiab::{Poll, PollOption};
-use muiraquita_domain::micropub::{MicropubDraft, PostKind};
+use muiraquita_domain::bridge::{
+    compose_article, compose_note, compose_reply, set_iiab_extension,
+};
+use muiraquita_domain::iiab::{IiabExtension, Poll, PollOption};
+use muiraquita_domain::{EntryType, UniversalEntry};
 
 #[component]
-pub fn Composer(on_publish: EventHandler<MicropubDraft>) -> Element {
-    let mut selected_kind = use_signal(|| PostKind::Note);
+pub fn Composer(on_publish: EventHandler<UniversalEntry>) -> Element {
+    let mut selected_kind = use_signal(|| EntryType::Note);
     let mut content = use_signal(String::new);
     let mut title = use_signal(String::new);
     let mut reply_to = use_signal(String::new);
@@ -24,25 +27,26 @@ pub fn Composer(on_publish: EventHandler<MicropubDraft>) -> Element {
             return;
         }
 
-        let mut draft = match *selected_kind.read() {
-            PostKind::Note => MicropubDraft::new_note(text),
-            PostKind::Article => {
+        // A composição nasce no modelo interno (spec 03): o CW é
+        // campo da entrada e a enquete vai na extensão IndieInABox.
+        let mut entry = match *selected_kind.read() {
+            EntryType::Article => {
                 let t = title.read().clone();
-                MicropubDraft::new_article(t, text)
+                compose_article(t, text)
             }
-            PostKind::Reply => {
+            EntryType::Reply => {
                 let target = reply_to.read().clone();
-                MicropubDraft::new_reply(target, text)
+                compose_reply(target, text)
             }
-            _ => MicropubDraft::new_note(text),
+            _ => compose_note(text),
         };
 
         if *has_cw.read() && !cw_text.read().trim().is_empty() {
-            draft.content_warning = Some(cw_text.read().trim().to_string());
+            entry.content_warning = Some(cw_text.read().trim().to_string());
         }
 
         if *has_poll.read() {
-            draft.poll = Some(Poll::new(
+            let poll = Poll::new(
                 vec![
                     PollOption {
                         title: poll_opt_1.read().clone(),
@@ -54,10 +58,17 @@ pub fn Composer(on_publish: EventHandler<MicropubDraft>) -> Element {
                     },
                 ],
                 false,
-            ));
+            );
+            set_iiab_extension(
+                &mut entry,
+                IiabExtension {
+                    poll: Some(poll),
+                    ..Default::default()
+                },
+            );
         }
 
-        on_publish.call(draft);
+        on_publish.call(entry);
         content.set(String::new());
         title.set(String::new());
         reply_to.set(String::new());
@@ -73,24 +84,24 @@ pub fn Composer(on_publish: EventHandler<MicropubDraft>) -> Element {
             // Kind selector tabs
             div { class: "composer-tabs",
                 button {
-                    class: if *selected_kind.read() == PostKind::Note { "tab-btn active" } else { "tab-btn" },
-                    onclick: move |_| selected_kind.set(PostKind::Note),
+                    class: if *selected_kind.read() == EntryType::Note { "tab-btn active" } else { "tab-btn" },
+                    onclick: move |_| selected_kind.set(EntryType::Note),
                     "💬 Nota"
                 }
                 button {
-                    class: if *selected_kind.read() == PostKind::Article { "tab-btn active" } else { "tab-btn" },
-                    onclick: move |_| selected_kind.set(PostKind::Article),
+                    class: if *selected_kind.read() == EntryType::Article { "tab-btn active" } else { "tab-btn" },
+                    onclick: move |_| selected_kind.set(EntryType::Article),
                     "📄 Artigo"
                 }
                 button {
-                    class: if *selected_kind.read() == PostKind::Reply { "tab-btn active" } else { "tab-btn" },
-                    onclick: move |_| selected_kind.set(PostKind::Reply),
+                    class: if *selected_kind.read() == EntryType::Reply { "tab-btn active" } else { "tab-btn" },
+                    onclick: move |_| selected_kind.set(EntryType::Reply),
                     "↩️ Resposta"
                 }
             }
 
             // Article title input
-            if *selected_kind.read() == PostKind::Article {
+            if *selected_kind.read() == EntryType::Article {
                 div { class: "composer-field",
                     input {
                         class: "input-field",
@@ -103,7 +114,7 @@ pub fn Composer(on_publish: EventHandler<MicropubDraft>) -> Element {
             }
 
             // Reply target URL input
-            if *selected_kind.read() == PostKind::Reply {
+            if *selected_kind.read() == EntryType::Reply {
                 div { class: "composer-field",
                     input {
                         class: "input-field",
