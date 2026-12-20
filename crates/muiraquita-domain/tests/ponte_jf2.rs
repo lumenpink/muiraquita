@@ -9,7 +9,7 @@ use muiraquita_domain::bridge::{
 };
 use muiraquita_domain::iiab::{Capability, IiabExtension, NetworkOrigin, Poll, PollOption};
 use muiraquita_domain::jf2::{AuthorCard, EntryContent, Jf2Entry};
-use muiraquita_domain::{Author, EntryType, UniversalEntry};
+use muiraquita_domain::{Author, EntryType, MediaAttachment, MediaKind, UniversalEntry};
 
 fn jf2_base() -> Jf2Entry {
     Jf2Entry {
@@ -134,7 +134,12 @@ fn tipos_sao_derivados_das_propriedades() {
 
     let mut repost = jf2_base();
     repost.repost_of = vec!["https://exemplo.org/post/2".to_string()];
-    assert_eq!(entry_from_jf2(repost).entry_type, EntryType::Repost);
+    let entry = entry_from_jf2(repost);
+    assert_eq!(entry.entry_type, EntryType::Repost);
+    assert_eq!(
+        entry.interaction.repost_of,
+        vec!["https://exemplo.org/post/2".to_string()]
+    );
 
     let mut reply = jf2_base();
     reply.in_reply_to = vec!["https://exemplo.org/post/3".to_string()];
@@ -298,4 +303,136 @@ fn titulo_de_exibicao_sobre_o_modelo() {
     );
     entry.title = Some("Título".to_string());
     assert_eq!(display_title(&entry), "Título");
+}
+
+#[test]
+fn slug_cai_para_o_id_quando_a_url_canonica_e_vazia() {
+    let mut jf2 = jf2_base();
+    jf2.uid = Some("https://exemplo.org/posts/ola-mundo".to_string());
+    jf2.url = Some(String::new());
+    let entry = entry_from_jf2(jf2);
+    assert_eq!(entry.canonical_url, "");
+    assert_eq!(entry.slug, "ola-mundo");
+}
+
+#[test]
+fn volta_ao_fio_preserva_uid_data_e_foto() {
+    let volta = entry_to_jf2(&entry_from_jf2(amostra_fediverse()));
+    assert_eq!(
+        volta.uid.as_deref(),
+        Some("https://mastodon.social/@amigo/987654321")
+    );
+    assert_eq!(volta.published.as_deref(), Some("2026-10-06T16:30:00Z"));
+
+    let mut foto = jf2_base();
+    foto.photo = vec!["https://exemplo.org/media/gato.png".to_string()];
+    let volta_foto = entry_to_jf2(&entry_from_jf2(foto));
+    assert_eq!(
+        volta_foto.photo,
+        vec!["https://exemplo.org/media/gato.png".to_string()]
+    );
+}
+
+#[test]
+fn extensao_sem_cw_sobrevive_a_volta() {
+    let mut jf2 = jf2_base();
+    jf2.indieinabox = Some(IiabExtension {
+        network: Some(NetworkOrigin::Twtxt),
+        origin_server: Some("txt.2lp.in".to_string()),
+        capabilities: vec![Capability::Like],
+        content_warning: None,
+        poll: None,
+        reels: None,
+    });
+    let volta = entry_to_jf2(&entry_from_jf2(jf2));
+    assert_eq!(volta.iiab().network, Some(NetworkOrigin::Twtxt));
+    assert_eq!(volta.content_warning(), None);
+}
+
+#[test]
+fn titulo_de_exibicao_trunca_corpo_longo() {
+    let corpo80 = "a".repeat(80);
+    let entrada = compose_note(corpo80.clone());
+    assert_eq!(display_title(&entrada), corpo80);
+
+    let corpo81 = "b".repeat(81);
+    let entrada = compose_note(corpo81);
+    assert_eq!(display_title(&entrada), format!("{}...", "b".repeat(80)));
+}
+
+#[test]
+fn payload_omite_interacoes_vazias_e_inclui_as_presentes() {
+    let nota = compose_note("Nota simples");
+    let payload = micropub_payload(&nota, &[]);
+    let props = payload["properties"].as_object().unwrap();
+    for chave in [
+        "in-reply-to",
+        "like-of",
+        "repost-of",
+        "photo",
+        "name",
+        "_indieinabox_cw",
+        "_indieinabox_poll",
+    ] {
+        assert!(!props.contains_key(chave), "payload não devia ter {chave}");
+    }
+
+    let mut alvo = compose_reply("https://exemplo.org/post/1", "Resposta");
+    alvo.interaction.like_of = vec!["https://exemplo.org/post/2".to_string()];
+    alvo.interaction.repost_of = vec!["https://exemplo.org/post/3".to_string()];
+    let payload = micropub_payload(&alvo, &[]);
+    let props = payload["properties"].as_object().unwrap();
+    assert_eq!(
+        props["in-reply-to"],
+        serde_json::json!(["https://exemplo.org/post/1"])
+    );
+    assert_eq!(
+        props["like-of"],
+        serde_json::json!(["https://exemplo.org/post/2"])
+    );
+    assert_eq!(
+        props["repost-of"],
+        serde_json::json!(["https://exemplo.org/post/3"])
+    );
+}
+
+#[test]
+fn payload_photo_so_com_anexo_de_imagem() {
+    let anexo = |kind: MediaKind, url: &str, mime: &str| MediaAttachment {
+        kind,
+        url: url.to_string(),
+        mime_type: mime.to_string(),
+        alt_text: None,
+        width: None,
+        height: None,
+        duration_secs: None,
+        sha256: None,
+        blurhash: None,
+    };
+
+    let mut com_audio = compose_note("Nota com áudio");
+    com_audio.attachments.push(anexo(
+        MediaKind::Audio,
+        "https://exemplo.org/audio.mp3",
+        "audio/mpeg",
+    ));
+    let payload = micropub_payload(&com_audio, &[]);
+    assert!(
+        !payload["properties"]
+            .as_object()
+            .unwrap()
+            .contains_key("photo")
+    );
+
+    let mut com_foto = compose_note("Nota com foto");
+    com_foto.attachments.push(anexo(
+        MediaKind::Image,
+        "https://exemplo.org/foto.jpg",
+        "image/jpeg",
+    ));
+    let payload = micropub_payload(&com_foto, &[]);
+    assert_eq!(
+        payload["properties"]["photo"],
+        serde_json::json!(["https://exemplo.org/foto.jpg"])
+    );
 }

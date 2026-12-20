@@ -18,3 +18,7 @@
 # Sessões locais e credenciais XDG
 session.json
 *.local.toml
+
+# Saída do cargo-mutants (fase 7)
+mutants.out/
+mutants.out.old/
