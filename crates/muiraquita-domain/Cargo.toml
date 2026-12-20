@@ -3,7 +3,7 @@ name = "muiraquita-domain"
 version = "0.1.0-dev.44+20261219.5596610"
 edition = "2024"
 authors = ["Lumen <lumen@2lp.in>"]
-description = "Core domain models for IndieWeb (IndieAuth, Microsub, Micropub) and IndieInABox extensions"
+description = "Domain core of Muiraquitã: the Tekó universal model, the JF2 bridge and the IndieWeb protocol ports"
 license = "GPL-3.0"
 
 [dependencies]
@@ -14,8 +14,9 @@ url = { version = "2.5", features = ["serde"] }
 sha2 = "0.10"
 base64 = "0.22"
 subtle = "2.6"
-chrono = { version = "0.4", features = ["serde"] }
 async-trait = "0.1"
+# O modelo universal de mensagens é o Tekó (pin exato, registro da Gambi).
+teko = { version = "=0.1.0-dev.1", registry = "gambi" }
 
 [lints]
 workspace = true

@@ -1,16 +1,19 @@
 use crate::components::cw_overlay::ContentWarningOverlay;
 use crate::components::poll_widget::PollWidget;
 use dioxus::prelude::*;
-use muiraquita_domain::jf2::Jf2Entry;
+use muiraquita_domain::UniversalEntry;
+use muiraquita_domain::bridge::{author_name, iiab_extension};
 
 #[component]
 pub fn EntryCard(
-    entry: Jf2Entry,
+    entry: UniversalEntry,
     on_like: EventHandler<String>,
     on_repost: EventHandler<String>,
     on_vote: EventHandler<(String, usize)>,
 ) -> Element {
-    let author_name = entry.author_name().to_string();
+    // Autor e CW são do modelo (Tekó); badge, enquete e capabilities
+    // vêm da vista da extensão IndieInABox, na borda (spec 03).
+    let author_name = author_name(&entry).to_string();
     let author_url = entry
         .author
         .as_ref()
@@ -18,22 +21,19 @@ pub fn EntryCard(
         .unwrap_or_default();
     let author_photo = entry.author.as_ref().and_then(|a| a.photo.clone());
 
-    let entry_url = entry.url.clone().unwrap_or_default();
-    let published = entry
-        .published
-        .clone()
-        .unwrap_or_else(|| "Recente".to_string());
-    let iiab = entry.iiab();
-    let cw = iiab.content_warning.clone();
+    let entry_url = entry.canonical_url.clone();
+    let published = if entry.published_at.is_empty() {
+        "Recente".to_string()
+    } else {
+        entry.published_at.clone()
+    };
+    let iiab = iiab_extension(&entry);
+    let cw = entry.content_warning.clone();
     let poll = iiab.poll.clone();
     let network = iiab.network.clone();
-    let categories = entry.category.clone();
+    let categories = entry.tags.clone();
 
-    let content_text = entry
-        .content
-        .as_ref()
-        .map(|c| c.as_text().to_string())
-        .unwrap_or_default();
+    let content_text = entry.body_markdown.clone();
 
     let entry_url_for_like = entry_url.clone();
     let entry_url_for_repost = entry_url.clone();

@@ -3,3 +3,8 @@ rustflags = ["-C", "target-feature=+crt-static"]
 
 [target.aarch64-unknown-linux-musl]
 rustflags = ["-C", "target-feature=+crt-static"]
+
+# Registro da Gambi: os pacotes são públicos e resolvem por leitura
+# anônima; é de lá que vem o Tekó, o modelo universal de mensagens.
+[registries.gambi]
+index = "sparse+https://gambi.2lp.in/api/packages/lumen/cargo/"

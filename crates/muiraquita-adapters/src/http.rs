@@ -1,7 +1,10 @@
 use async_trait::async_trait;
+use muiraquita_domain::UniversalEntry;
+use muiraquita_domain::bridge::{entry_from_jf2, micropub_payload};
 use muiraquita_domain::indieauth::{AuthSession, IndieAuthEndpoints, PkcePair};
-use muiraquita_domain::micropub::MicropubDraft;
-use muiraquita_domain::microsub::{ChannelsResponse, MicrosubRequest, TimelineResponse};
+use muiraquita_domain::microsub::{
+    ChannelsResponse, MicrosubRequest, TimelinePage, TimelineResponse,
+};
 use muiraquita_domain::ports::{AuthPort, DomainError, MicropubPort, MicrosubPort};
 use reqwest::Client;
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap, HeaderValue};
@@ -222,7 +225,7 @@ impl MicrosubPort for HttpAdapter {
         endpoint: &Url,
         token: &str,
         req: &MicrosubRequest,
-    ) -> Result<TimelineResponse, DomainError> {
+    ) -> Result<TimelinePage, DomainError> {
         let mut url = endpoint.clone();
         if let MicrosubRequest::Timeline {
             channel,
@@ -271,7 +274,12 @@ impl MicrosubPort for HttpAdapter {
             .await
             .map_err(|e| DomainError::Protocol(format!("JSON de timeline inválido: {e}")))?;
 
-        Ok(timeline)
+        // O fio é JF2; quem consome a porta recebe o modelo interno —
+        // a tradução acontece aqui, na borda (spec 03).
+        Ok(TimelinePage {
+            items: timeline.items.into_iter().map(entry_from_jf2).collect(),
+            paging: timeline.paging,
+        })
     }
 
     async fn send_action(
@@ -312,9 +320,10 @@ impl MicropubPort for HttpAdapter {
         &self,
         endpoint: &Url,
         token: &str,
-        draft: &MicropubDraft,
+        entry: &UniversalEntry,
+        syndicate_to: &[String],
     ) -> Result<Option<String>, DomainError> {
-        let payload = draft.to_json_payload();
+        let payload = micropub_payload(entry, syndicate_to);
 
         let mut headers = HeaderMap::new();
         headers.insert(

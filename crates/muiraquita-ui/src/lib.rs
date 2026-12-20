@@ -4,7 +4,7 @@ pub mod state;
 use components::*;
 use dioxus::prelude::*;
 use muiraquita_adapters::fakes::FakeSocialStore;
-use muiraquita_domain::micropub::MicropubDraft;
+use muiraquita_domain::UniversalEntry;
 use muiraquita_domain::microsub::InteractionType;
 use muiraquita_domain::ports::{AuthPort, MicropubPort, MicrosubPort};
 use state::{ActiveTab, AppState};
@@ -677,11 +677,11 @@ pub fn App() -> Element {
         });
     };
 
-    let handle_publish = move |draft: MicropubDraft| {
+    let handle_publish = move |entry: UniversalEntry| {
         let s = store.read().clone();
         let dummy = Url::parse("https://lumen.pink/micropub").unwrap();
         wasm_bindgen_futures::spawn_local(async move {
-            let _ = s.create_post(&dummy, "token", &draft).await;
+            let _ = s.create_post(&dummy, "token", &entry, &[]).await;
             // Refresh timeline
             let tl_req = muiraquita_domain::microsub::MicrosubRequest::Timeline {
                 channel: "timeline".to_string(),
@@ -749,7 +749,7 @@ pub fn App() -> Element {
                                 } else {
                                     for entry in entries {
                                         EntryCard {
-                                            key: "{entry.uid.as_deref().unwrap_or(\"\")}",
+                                            key: "{entry.id}",
                                             entry: entry,
                                             on_like: handle_like,
                                             on_repost: handle_repost,

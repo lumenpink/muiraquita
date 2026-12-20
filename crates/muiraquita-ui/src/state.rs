@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
+use muiraquita_domain::UniversalEntry;
 use muiraquita_domain::indieauth::AuthSession;
-use muiraquita_domain::jf2::Jf2Entry;
 use muiraquita_domain::microsub::Channel;
 use muiraquita_domain::ports::AppConfig;
 
@@ -17,7 +17,7 @@ pub struct AppState {
     pub active_tab: Signal<ActiveTab>,
     pub selected_channel: Signal<String>,
     pub channels: Signal<Vec<Channel>>,
-    pub entries: Signal<Vec<Jf2Entry>>,
+    pub entries: Signal<Vec<UniversalEntry>>,
     pub session: Signal<Option<AuthSession>>,
     pub config: Signal<AppConfig>,
     pub is_loading: Signal<bool>,
